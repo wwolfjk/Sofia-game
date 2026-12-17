@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#f3e9d6">
   <meta name="robots" content="noindex,nofollow">
   <title>Para Sofía</title>
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=54">
 </head>
 <body>
   <!-- Versión de la publicación: sube el número de ?v= en todos los scripts y en el css cuando subas cambios (evita que el móvil use archivos viejos) -->
@@ -20,8 +20,28 @@
       <p id="gate-question"></p>
       <input id="gate-input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
       <button id="gate-button" type="submit"></button>
+      <div id="pin" hidden>
+        <p id="pin-label"></p>
+        <div id="pin-dots" aria-live="polite"></div>
+        <div id="pin-pad">
+          <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+          <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+          <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+          <button type="button" data-d="del" class="pk-del" aria-label="Borrar">&#9003;</button><button type="button" data-d="0">0</button><button type="button" data-d="back" class="pk-back" aria-label="Volver">&#8634;</button>
+        </div>
+      </div>
       <p id="gate-error" role="alert"></p>
     </form>
+  </main>
+
+  <!-- Menú (desde el aniversario) -->
+  <main id="menu" class="screen" hidden>
+    <div id="menu-card">
+      <h1 id="menu-title"></h1>
+      <button type="button" data-go="shooter" id="menu-shooter"></button>
+      <button type="button" data-go="gochi" id="menu-gochi"></button>
+      <button type="button" data-go="final" id="menu-final"></button>
+    </div>
   </main>
 
   <!-- Pantalla 2: juego -->
@@ -31,21 +51,23 @@
 
   <div id="reward" hidden></div>
 
-  <script src="config.js?v=21"></script>
-  <script src="vault-data.js?v=21"></script>
-  <script src="photos-vault.js?v=21"></script>
-  <script src="js/vault.js?v=21"></script>
-  <script src="js/input.js?v=21"></script>
-  <script src="js/assets.js?v=21"></script>
-  <script src="js/privates.js?v=21"></script>
-  <script src="js/art.js?v=21"></script>
-  <script src="js/powerups.js?v=21"></script>
-  <script src="js/enemies.js?v=21"></script>
-  <script src="js/boss.js?v=21"></script>
-  <script src="js/story.js?v=21"></script>
-  <script src="js/sound.js?v=21"></script>
-  <script src="js/reward.js?v=21"></script>
-  <script src="js/game.js?v=21"></script>
-  <script src="js/main.js?v=21"></script>
+  <script src="config.js?v=54"></script>
+  <script src="vault-data.js?v=54"></script>
+  <script src="photos-vault.js?v=54"></script>
+  <script src="js/vault.js?v=54"></script>
+  <script src="js/input.js?v=54"></script>
+  <script src="js/assets.js?v=54"></script>
+  <script src="js/privates.js?v=54"></script>
+  <script src="js/art.js?v=54"></script>
+  <script src="js/powerups.js?v=54"></script>
+  <script src="js/enemies.js?v=54"></script>
+  <script src="js/boss.js?v=54"></script>
+  <script src="js/story.js?v=54"></script>
+  <script src="js/sound.js?v=54"></script>
+  <script src="js/pixfont.js?v=54"></script>
+  <script src="js/susigochi.js?v=54"></script>
+  <script src="js/reward.js?v=54"></script>
+  <script src="js/game.js?v=54"></script>
+  <script src="js/main.js?v=54"></script>
 </body>
 </html>

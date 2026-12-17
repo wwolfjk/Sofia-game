@@ -12,8 +12,12 @@
   // Un toque corto y casi sin movimiento cuenta como "tap" (también Espacio/Enter).
   function onTap(fn) { tapFn = fn; }
 
+  let attached = null;
   function attach(canvas, getScale) {
     scaleFn = getScale;
+    dx = 0; dy = 0; last = null;
+    if (attached === canvas) return; // al volver a jugar desde el menú no se duplican los eventos
+    attached = canvas;
 
     canvas.addEventListener('pointerdown', (e) => {
       last = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() };

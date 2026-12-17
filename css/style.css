@@ -552,3 +552,148 @@ html, body {
 .in-reward #sound-btn { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
 
 #scene-top .scene-photo ~ .scene-img.sofia { height: 48%; bottom: 14px; }
+
+/* --- PIN: teclado de máquina de escribir dentro de la nota --- */
+#gate-form.pin-step #gate-question,
+#gate-form.pin-step #gate-input,
+#gate-form.pin-step #gate-button { display: none; }
+#pin[hidden] { display: none; }
+#pin-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  margin: 0 0 14px;
+}
+#pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 18px; }
+#pin-dots span {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--ink);
+  transition: background 0.12s, transform 0.12s;
+}
+#pin-dots span.on { background: var(--terracotta); border-color: var(--terracotta); transform: scale(1.12); }
+#gate-form.checking #pin-dots span { animation: pinwait 0.6s infinite alternate; }
+@keyframes pinwait { to { opacity: 0.35; } }
+#pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 62px);
+  justify-content: center;
+  gap: 12px 16px;
+}
+#pin-pad button {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  border: 3px solid #c9b38a;
+  background: radial-gradient(circle at 40% 35%, #4a3a30, #241812 70%);
+  box-shadow: 0 4px 0 #120c08, 0 6px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 2px #1a110c;
+  color: #fbf4e4;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#pin-pad button:active { transform: translateY(4px); box-shadow: 0 0 0 #120c08, 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 0 0 2px #1a110c; }
+#pin-pad .pk-del, #pin-pad .pk-back { font-size: 22px; color: #e0a526; }
+
+/* --- Menú --- */
+#menu-card {
+  position: relative;
+  width: min(88vw, 360px);
+  padding: 30px 24px 28px;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid rgba(59, 42, 32, 0.15);
+  box-shadow: 0 14px 28px rgba(59, 42, 32, 0.28), 0 2px 4px rgba(59, 42, 32, 0.2);
+  transform: rotate(1deg);
+  touch-action: manipulation;
+}
+#menu-card::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 110px; height: 26px; margin-left: -55px;
+  background: rgba(224, 165, 38, 0.75); transform: rotate(-3deg);
+}
+#menu-title {
+  font-family: var(--hand); font-weight: 700; font-size: 44px; line-height: 1;
+  color: var(--terracotta); margin: 0 0 20px;
+}
+#menu-card button {
+  display: block; width: 100%; margin: 0 0 14px; padding: 15px 12px;
+  font-family: var(--serif); font-weight: 600; font-size: 19px;
+  color: #fff8ec; border: 0; border-radius: 4px; cursor: pointer;
+  box-shadow: 3px 4px 0 rgba(59, 42, 32, 0.35);
+}
+#menu-card button:nth-of-type(1) { background: var(--terracotta); transform: rotate(-1deg); }
+#menu-card button:nth-of-type(2) { background: #5b4a8a; transform: rotate(0.8deg); font-family: 'Courier New', monospace; letter-spacing: 0.08em; }
+#menu-card button:nth-of-type(3) { background: #2e4a3a; transform: rotate(-0.6deg); margin-bottom: 0; }
+#menu-card button:active { box-shadow: 0 0 0 rgba(59, 42, 32, 0.35); translate: 3px 4px; }
+
+#menu-back {
+  position: fixed; z-index: 30;
+  top: calc(12px + env(safe-area-inset-top)); left: 12px;
+  height: 38px; padding: 0 14px; border-radius: 19px;
+  border: 1.5px solid #9a7b3a; background: rgba(42, 26, 16, 0.85); color: #e2c070;
+  font-family: var(--serif); font-weight: 600; font-size: 16px; cursor: pointer;
+}
+#menu-back[hidden] { display: none; }
+.in-gochi #sound-btn { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
+
+/* --- Susigochi: solo la tapa de la GBA SP; todo lo demás en pixel art --- */
+#gochi {
+  z-index: 5;
+  background-color: #10163a;
+  image-rendering: pixelated;
+  padding: calc(64px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom));
+}
+#gochi[hidden] { display: none; }
+.in-gochi #menu-back, .in-gochi #sound-btn { display: none; }
+#gochi .gp-btn {
+  position: absolute; z-index: 2;
+  top: calc(12px + env(safe-area-inset-top));
+  border: 0; padding: 0; cursor: pointer;
+  background: transparent center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+#gochi .gp-menu { left: 12px; }
+#gochi .gp-sound { right: 12px; }
+#gochi .gp-btn:active { transform: translateY(3px); }
+#gochi .sp {
+  position: relative;
+  width: min(100vw, calc((100dvh - 90px) * 100 / 80), 720px);
+  aspect-ratio: 100 / 80;
+  container-type: inline-size;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.6));
+}
+#gochi .sp-top {
+  position: absolute; inset: 0;
+  border-radius: 6cqw 6cqw 4cqw 4cqw;
+  background: linear-gradient(160deg, #eef1f4 0%, #c9ced6 38%, #aab1bb 62%, #d7dbe1 100%);
+  box-shadow: inset 0 0 0 0.6cqw #8f96a1, inset 0 1.2cqw 2cqw rgba(255, 255, 255, 0.7), inset 0 -1.2cqw 2cqw rgba(60, 66, 80, 0.25);
+}
+#gochi .sp-bezel {
+  position: absolute; left: 1.6cqw; right: 1.6cqw; top: 2.2cqw; height: 68.6cqw;
+  border-radius: 2.4cqw 2.4cqw 2.4cqw 6cqw;
+  background: linear-gradient(170deg, #2b2d33, #121317);
+  box-shadow: inset 0 0 0 0.5cqw #050608, 0 0.4cqw 0 rgba(255, 255, 255, 0.5);
+  display: flex; align-items: center; justify-content: center;
+}
+#gochi canvas {
+  width: 94cqw; height: 62.667cqw;
+  display: block;
+  touch-action: none;
+  background: #000;
+  box-shadow: 0 0 0 0.4cqw #000;
+}
+#gochi .sp-logo {
+  position: absolute; left: 0; right: 0; bottom: 3cqw; text-align: center;
+  font: 700 3.6cqw/1 'Arial Black', Arial, sans-serif; letter-spacing: 0.08em; color: #5a6170;
+  text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.7);
+  image-rendering: auto;
+}
+#gochi .sp-logo i { font-style: italic; font-weight: 400; font-size: 3cqw; }
+#gochi .sp-logo b { color: #3a4a9a; }
+/* Con foto real de la consola: la imagen es el fondo de la tapa */
+#gochi.has-photo .sp { background: center / 100% 100% no-repeat; }
+#gochi.has-photo .sp-top { background: none; box-shadow: none; }
+#gochi.has-photo .sp-logo { opacity: 0; }

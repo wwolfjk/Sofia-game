@@ -3,7 +3,8 @@
  *   1. Pon los originales en claro en  private-src/  respetando la ruta final, por ejemplo:
  *        private-src/assets/img/player/normal.webp
  *        private-src/assets/audio/final.mp3
- *   2. Escribe en  private-src/answers.txt  las respuestas válidas (una por línea).
+ *   2. Escribe en  private-src/answers.txt  las respuestas válidas (una por línea)
+ *      y en  private-src/pin.txt  el PIN.
  *   3. Ejecuta:   node tools/protect-private.js
  *
  * Genera assets/private/*.enc.js y photos-vault.js. Sube esos dos; NO subas private-src/ (git lo ignora).
@@ -29,12 +30,15 @@ function walk(dir) {
 (async () => {
   if (!fs.existsSync(path.join(SRC, 'answers.txt'))) { console.error('Falta private-src/answers.txt'); process.exit(1); }
   const answers = fs.readFileSync(path.join(SRC, 'answers.txt'), 'utf8').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  const files = walk(SRC).filter((f) => path.basename(f) !== 'answers.txt');
+  const pin = fs.readFileSync(path.join(SRC, 'pin.txt'), 'utf8').trim();
+  if (!/^\d{4,8}$/.test(pin)) { console.error('private-src/pin.txt debe tener un PIN de 4 a 8 cifras'); process.exit(1); }
+  const keys = answers.map((a) => Vault.withPin(a, pin));
+  const files = walk(SRC).filter((f) => !['answers.txt', 'pin.txt'].includes(path.basename(f)) && !f.includes(path.sep + 'qr' + path.sep));
   if (!files.length) { console.error('No hay archivos en private-src/'); process.exit(1); }
 
   const assetKey = crypto.randomBytes(32);
   const key = await crypto.webcrypto.subtle.importKey('raw', assetKey, 'AES-GCM', false, ['encrypt']);
-  const vault = await Vault.create(answers, { assetKey: Buffer.from(assetKey).toString('base64') }, 150000);
+  const vault = await Vault.create(keys, { assetKey: Buffer.from(assetKey).toString('base64') }, 150000);
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
@@ -54,9 +58,10 @@ function walk(dir) {
     '/* Generado con tools/protect-private.js. Cifrado: no editar a mano. */\nwindow.PRIVATE = ' + JSON.stringify({ v: Date.now().toString(36), vault, files: manifest }) + ';\n');
 
   // Comprobación: cada respuesta abre el vault y el primer archivo se descifra bien
-  for (const a of answers) {
-    const s = await Vault.unlock(vault, a);
-    if (!s) throw new Error('La respuesta "' + a + '" no abre el vault');
+  for (const k of keys) {
+    const s = await Vault.unlock(vault, k);
+    if (!s) throw new Error('Una respuesta + PIN no abre el vault');
   }
+  if (await Vault.unlock(vault, answers[0])) throw new Error('El vault se abre sin PIN');
   console.log('Listo: ' + files.length + ' archivos cifrados, ' + answers.length + ' respuestas verificadas.');
 })();

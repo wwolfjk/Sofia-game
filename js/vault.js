@@ -78,7 +78,12 @@
     return null;
   }
 
-  const Vault = { normalize, create, unlock, b64, unb64 };
+  // Clave = respuesta + PIN (el PIN también cifra: sin él no se abre nada)
+  function withPin(answer, pin) {
+    return normalize(answer) + '#' + String(pin || '').replace(/\D/g, '');
+  }
+
+  const Vault = { normalize, create, unlock, withPin, b64, unb64 };
   root.Vault = Vault;
   if (typeof module !== 'undefined') module.exports = Vault;
 })(typeof window !== 'undefined' ? window : globalThis);

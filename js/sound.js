@@ -6,6 +6,7 @@
  *   Sound.play(nombre)    -> efecto: shoot pop hurt shield die chuche te ovillo phase bossHit win curtain chime tap
  *   Sound.blip(voz, n)    -> vocecita de un carácter (voz = 'boss' | 'player' | 'story'; n = índice para variar el tono)
  *   Sound.playFinal()     -> empieza la canción
+ *   Sound.note(f, dur, tipo, gan) -> una nota suelta (instrumentos de minijuegos)
  *   Sound.toggle()        -> silenciar / reanudar todo
  */
 (function (root) {
@@ -85,6 +86,12 @@
     try { SFX[name](); } catch (e) { /* nunca romper el juego por el sonido */ }
   }
 
+  // Nota suelta (para instrumentos de los minijuegos): frecuencia en Hz
+  function note(f, dur, type, gain, delay) {
+    if (!ready()) return;
+    try { tone(f, f, dur || 0.2, type || 'square', gain || 0.06, delay || 0); } catch (e) { /* nada */ }
+  }
+
   // Vocecita de diálogo (un "blip" corto por carácter, tono casi siempre distinto)
   function blip(voice, n) {
     if (!ready()) return;
@@ -117,6 +124,8 @@
   function unlock(cfg) {
     cfgAudio = (cfg && cfg.audio) || {};
     vol = cfgAudio.volume != null ? cfgAudio.volume : 0.8;
+    // iPhone: sin esto, los efectos (Web Audio) no suenan con el interruptor de silencio puesto
+    try { if (root.navigator && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* nada */ }
     if (!ctx) {
       const AC = root.AudioContext || root.webkitAudioContext;
       if (AC) {
@@ -186,5 +195,5 @@
     return muted;
   }
 
-  root.Sound = { unlock, attach, play, blip, playFinal, playTrack, stopTrack, toggle, hasSong: () => !!(tracks.final && tracks.final.src), isMuted: () => muted, audio: (n) => tracks[n || 'final'] && tracks[n || 'final'].a };
+  root.Sound = { unlock, attach, play, blip, note, playFinal, playTrack, stopTrack, toggle, hasSong: () => !!(tracks.final && tracks.final.src), isMuted: () => muted, audio: (n) => tracks[n || 'final'] && tracks[n || 'final'].a };
 })(window);
