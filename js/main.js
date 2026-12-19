@@ -106,13 +106,9 @@
   });
 
   // ---------- Después del login ----------
-  // El menú aparece a partir del aniversario (fecha de inicio + 1 año)
+  // El menú está abierto siempre (antes aparecía a partir del aniversario: fecha de inicio + 1 año)
   function menuUnlocked() {
-    if (has('menu') || has('gochi')) return true;
-    const s = window.SECRETS && window.SECRETS.startDate;
-    if (!s) return false;
-    const start = Reward.parseDate(s);
-    return Date.now() >= new Date(start.getFullYear() + 1, start.getMonth(), start.getDate()).getTime();
+    return true;
   }
 
   let soundBtn = null;
