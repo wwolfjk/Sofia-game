@@ -257,7 +257,7 @@ window.CONFIG = {
     // Consola: foto PNG de la tapa de una GBA SP (fondo transparente). Con image: null se dibuja con CSS.
     shell: { image: null },
     // Cuánto baja cada barra por hora (0-100). Durmiendo la energía sube `sleepGain` por hora.
-    decay: { food: 5, fun: 6, clean: 3, energy: 4, fit: 1, sleepGain: 100 },   // puntos por hora; sleepGain: energía que recupera durmiendo (100 = 1 hora de 0 a 100)
+    decay: { food: 10, fun: 12, clean: 6, energy: 8, fit: 2, sleepGain: 100 },   // puntos por hora; sleepGain: energía que recupera durmiendo (100 = 1 hora de 0 a 100)
     offlineMaxHours: 72,     // como mucho se descuenta esto al volver (no se "muere" nunca)
     sickBelow: 12,           // con hambre o higiene por debajo se pone malito
     // Despensa inicial y comida: food/fun/energy = cuánto sube cada barra al comerla
