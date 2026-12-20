@@ -257,7 +257,7 @@ window.CONFIG = {
     // Consola: foto PNG de la tapa de una GBA SP (fondo transparente). Con image: null se dibuja con CSS.
     shell: { image: null },
     // Cuánto baja cada barra por hora (0-100). Durmiendo la energía sube `sleepGain` por hora.
-    decay: { food: 10, fun: 12, clean: 6, energy: 8, fit: 2, sleepGain: 100 },   // puntos por hora; sleepGain: energía que recupera durmiendo (100 = 1 hora de 0 a 100)
+    decay: { food: 10, fun: 12, clean: 6, energy: 4, fit: 2, sleepGain: 100 },   // puntos por hora; sleepGain: energía que recupera durmiendo (100 = 1 hora de 0 a 100)
     offlineMaxHours: 72,     // como mucho se descuenta esto al volver (no se "muere" nunca)
     sickBelow: 12,           // con hambre o higiene por debajo se pone malito
     // Despensa inicial y comida: food/fun/energy = cuánto sube cada barra al comerla
@@ -279,16 +279,16 @@ window.CONFIG = {
     // Regalos (ingredientes) al mimarle: todas las barras >= minStat. Probabilidad por caricia (arrastrar) y por "Mimos".
     gift: { minStat: 80, chancePet: 0.05, chanceMimos: 0.5, cooldownMinutes: 3, amount: [1, 3] },
     games: {
-      catch: { name: 'Atrapa la comida', seconds: 40, lives: 3, energy: -10, fun: 8, fit: 2, chocolateChance: 0.08 },
-      gym: { name: 'Pesas', fails: 3, energy: -12, food: -8, fun: 4, fitPerRep: 2 },
-      cups: { name: '¿Y el mochi?', rounds: 5, funPerWin: 6, energy: -4 },
-      guitar: { name: 'Guitarra', bpm: 104, energy: -6, funPerNote: 0.6 },
+      catch: { name: 'Atrapa la comida', seconds: 40, lives: 3, energy: -5, fun: 8, fit: 2, chocolateChance: 0.08 },
+      gym: { name: 'Pesas', fails: 3, energy: -6, food: -8, fun: 4, fitPerRep: 2 },
+      cups: { name: '¿Y el mochi?', rounds: 5, funPerWin: 6, energy: -2 },
+      guitar: { name: 'Guitarra', bpm: 104, energy: -3, funPerNote: 0.6 },
       karaoke: { name: 'Karaoke', song: null },   // canción privada (mp3) cuando la tengas
     },
     // Estudiar: cada sesión da `xp` (más si está alegre); cada `perLevel` sube un nivel.
     // (El efecto de cada disciplina está por decidir.)
     study: {
-      seconds: 6, xp: 10, perLevel: 30, hintsPerLevel: 2, energy: -8, fun: -3,
+      seconds: 6, xp: 10, perLevel: 30, hintsPerLevel: 2, energy: -4, fun: -3,
       disciplines: [
         { id: 'literatura', name: 'Literatura', color: '#a03a3a', line: 'Releo a Dostoievski. Cada relectura es un descenso más hondo.' },
         { id: 'escritura', name: 'Escritura', color: '#3a6ab0', line: 'Escribo. La página en blanco me mira y yo, terco, le devuelvo la mirada.' },
@@ -311,9 +311,9 @@ window.CONFIG = {
       hintsFor: { literatura: ['book'], poesia: ['poem'], filosofia: ['game', 'film', 'sport'], idiomas: ['manga', 'anime'], guitarra: ['music'], escritura: ['inter', 'food'] },
       // Uso de las obras (ilimitado una vez fundida): minutos que pasa con ella y lo que sube (rango aleatorio). xp = Estudiar.
       use: {
-        book: { minutes: [2, 4], fun: [8, 16], energy: [-6, -2], xp: { literatura: [5, 10] } },
+        book: { minutes: [2, 4], fun: [8, 16], energy: [-3, -1], xp: { literatura: [5, 10] } },
         poem: { minutes: [2, 3], fun: [6, 12], energy: [-3, 0], xp: { poesia: [5, 10] } },
-        game: { minutes: [2, 4], fun: [15, 25], energy: [-8, -3], xp: { filosofia: [2, 5] } },
+        game: { minutes: [2, 4], fun: [15, 25], energy: [-4, -1], xp: { filosofia: [2, 5] } },
         manga: { minutes: [2, 3], fun: [10, 18], energy: [-4, 0], xp: { idiomas: [3, 6] } },
         anime: { minutes: [2, 4], fun: [12, 20], energy: [0, 6], xp: { idiomas: [3, 6] } },
         music: { minutes: [2, 3], fun: [15, 25], energy: [-4, 0], xp: { guitarra: [5, 10] } },
