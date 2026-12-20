@@ -302,11 +302,13 @@ window.CONFIG = {
     // Susi regala INGREDIENTES básicos. En la pestaña Fusión se juntan de dos en dos (se gastan) y salen
     // ingredientes intermedios y, al final, OBRAS (libros, poemas, juegos, manga, anime, música) o comida.
     // Las obras son para siempre: cada vez que se la das a Susi se pasa un rato con ella y le suben las barras.
-    // Las pistas de las recetas se ganan subiendo de nivel en Estudiar (ver hintsFor).
+    // Pistas: subiendo de nivel en Estudiar (ver hintsFor) y a veces con regalos y minijuegos (hintChance).
+    // Cada pista enseña la receta entera y el nombre de todas las piezas que lleva debajo.
     fusion: {
       start: { pez: 1, grasa: 1, hueso: 1, agua: 2, sal: 1, madera: 2, cuerda: 1, fuego: 1, semilla: 1, cacao: 1, azucar: 1, tinta: 1 },
       foodYield: 2,              // comida que sale de una fusión (va a la despensa)
       gameReward: { catch: 6, gym: 4, cups: 2, guitar: 15 },   // 1 ingrediente por cada N puntos en el minijuego (máx. 3)
+      hintChance: { gift: 0.5, game: 0.35 },   // probabilidad de ganar también una pista con un regalo o al acabar un minijuego (con puntos)
       // Qué pistas da subir de nivel en cada disciplina
       hintsFor: { literatura: ['book'], poesia: ['poem'], filosofia: ['game', 'film', 'sport'], idiomas: ['manga', 'anime'], guitarra: ['music'], escritura: ['inter', 'food'] },
       // Uso de las obras (ilimitado una vez fundida): minutos que pasa con ella y lo que sube (rango aleatorio). xp = Estudiar.

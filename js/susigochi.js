@@ -322,13 +322,13 @@
     Object.keys(st.hints).forEach((id) => { if (!DB[id]) delete st.hints[id]; });
   }
   // Tabla de fusión (sale de config.susigochi.fusion)
-  let DB = null, RECIPES = [], RKEY = {};
+  let DB = null, RECIPES = [], RKEY = {}, RBY = {}, MAP = null, treeCam = null;
   const rkey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
   const randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
   function prepFusion() {
     if (DB) return;
     const F = C.fusion;
-    DB = {}; RECIPES = []; RKEY = {};
+    DB = {}; RECIPES = []; RKEY = {}; RBY = {};
     F.base.forEach(([id, name, ic, color, w], i) => { DB[id] = { id, name, icon: ic, color, cat: 'base', w: w || 1, order: i }; });
     F.inter.forEach(([id, name, ic, color, a, b], i) => { DB[id] = { id, name, icon: ic, color, cat: 'inter', order: 100 + i }; RECIPES.push({ a, b, r: id }); });
     F.works.forEach((w, i) => { DB[w.id] = Object.assign({ cat: w.kind, work: true, order: 300 + i }, w); RECIPES.push({ a: w.a, b: w.b, r: w.id }); });
@@ -336,6 +336,7 @@
     RECIPES.forEach((rc) => {
       if (!DB[rc.a] || !DB[rc.b]) console.warn('Susigochi: receta con ingrediente que no existe', rc);
       RKEY[rkey(rc.a, rc.b)] = rc.r;
+      RBY[rc.r] = rc;
     });
   }
   function randomBase() {
@@ -354,7 +355,7 @@
   function gameBases(game, score) {
     const per = (C.fusion.gameReward || {})[game];
     const n = per ? Math.min(3, Math.floor(score / per)) : 0;
-    return n ? giveBases(n).map((t) => '+ ' + t) : [];
+    return n ? giveBases(n).map((t) => '+ ' + t).concat(bonusHint((C.fusion.hintChance || {}).game)) : [];
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* sin espacio: da igual */ } }
 
@@ -636,7 +637,9 @@
     if (Date.now() - st.giftAt < C.gift.cooldownMinutes * 60000) return false;
     if (Math.random() > chance) return false;
     const lines = giveBases(randInt(C.gift.amount[0], C.gift.amount[1]));
-    const ids = giveBases.ids;
+    const ids0 = giveBases.ids;
+    lines.push(...bonusHint((C.fusion.hintChance || {}).gift));
+    const ids = ids0;
     st.giftAt = Date.now();
     save();
     snd('win');
@@ -1023,34 +1026,65 @@
     });
     return out;
   }
+  // disc: disciplina de Estudiar (ver hintsFor) o 'any' (cualquier receta, para regalos y minijuegos)
   function grantHint(disc) {
-    const cats = (C.fusion.hintsFor || {})[disc] || [];
+    const cats = disc === 'any' ? null : ((C.fusion.hintsFor || {})[disc] || []);
     const known = (id) => (st.inv[id] || 0) > 0 || st.found[id] || DB[id].cat === 'base';
-    const cand = RECIPES.filter((r) => cats.indexOf(DB[r.r].cat) >= 0 && !st.found[r.r] && (st.hints[r.r] || 0) < 3);
+    const cand = RECIPES.filter((r) => (!cats || cats.indexOf(DB[r.r].cat) >= 0) && !st.found[r.r] && (st.hints[r.r] || 0) < 3);
     if (!cand.length) return null;
     const score = (r) => ((st.hints[r.r] || 0) > 0 ? 3 : 0) + (known(r.a) ? 1 : 0) + (known(r.b) ? 1 : 0) + Math.random();
     cand.sort((x, y) => score(y) - score(x));
     const r = cand[0];
-    st.hints[r.r] = (st.hints[r.r] || 0) + 1;
+    revealHint(r.r);
+    hintText.last = r.r;
     return hintText(r);
+  }
+  // Pista en cascada: la receta entera de golpe y, en el árbol, el nombre de todas las piezas que lleva debajo
+  function revealHint(id) {
+    st.hints[id] = 3;
+    const seen = {};
+    const walk = (x) => {
+      const rc = RBY[x];
+      if (!rc) return;
+      [rc.a, rc.b].forEach((c) => {
+        if (seen[c] || !DB[c] || DB[c].cat === 'base') return;
+        seen[c] = true;
+        if (!st.found[c]) st.hints[c] = Math.max(1, st.hints[c] || 0);
+        walk(c);
+      });
+    };
+    walk(id);
   }
   function hintText(r) {
     const h = st.hints[r.r] || 0;
-    if (h >= 3) return 'Pista: ' + DB[r.a].name + ' + ' + DB[r.b].name;
+    if (h >= 3) return 'Pista: ' + DB[r.r].name + ' = ' + DB[r.a].name + ' + ' + DB[r.b].name;
     if (h === 2) return 'Pista: ' + DB[r.r].name + ' lleva ' + DB[r.a].name;
     return 'Pista: existe ' + DB[r.r].name;
+  }
+  // Pista de regalo o minijuego (con probabilidad); devuelve líneas cortas para el panel
+  function bonusHint(chance) {
+    if (!(Math.random() < (chance || 0))) return [];
+    if (!grantHint('any')) return [];
+    return [fitText('Pista: ' + DB[hintText.last].name, 200)];
   }
   const fitText = (t, px) => (PixFont.width(t) <= px ? t : t.slice(0, Math.max(1, Math.floor((px + 1) / PixFont.ADV) - 1)) + '…');
 
   // ---------- Fusión: taller (juntar dos ingredientes) y árbol (recetas y pistas) ----------
-  const CATS = [['all', 'chart'], ['inter', 'gear'], ['book', 'book'], ['poem', 'feather'], ['game', 'game'], ['manga', 'manga'], ['anime', 'anime'], ['film', 'film'], ['sport', 'ball'], ['music', 'music'], ['food', 'mochi']];
-  const CAT_NAME = { all: 'Todas', inter: 'Intermedios', book: 'Libros', poem: 'Poesía', game: 'Juegos', manga: 'Manga', anime: 'Anime', film: 'Cine', sport: 'Deporte', music: 'Música', food: 'Comida' };
   const foundCount = () => RECIPES.filter((r) => st.found[r.r]).length;
   function fusionMode() {
-    const COLS = 11, CS = 20, GX = 10, GY = 68, ROWS = 4, RH = 19, LY = 38, LROWS = 6;
+    const COLS = 11, CS = 20, GX = 10, GY = 68, ROWS = 4;
+    const MY = 20, MH = 116, IY = 136;   // árbol: zona del mapa y barra de info
     const SLOT = [[36, 28], [90, 28]], RES = [144, 28], BTN = [178, 30, 56, 20];
     let tab = 'taller', slots = [null, null], scroll = 0, cursor = 0, msg = '', msgT = 0, popup = null, shake = 0;
-    let cat = 'all', tscroll = 0, dragY = null;
+    let dragY = null, last = null, sel = null, zoomOut = false;
+    const M = buildMap();
+    if (!treeCam) treeCam = { x: (M.w - W) / 2, y: 0 };
+    const clampCam = () => {
+      treeCam.x = M.w <= W ? (M.w - W) / 2 : Math.max(0, Math.min(M.w - W, treeCam.x));
+      treeCam.y = M.h <= MH ? (M.h - MH) / 2 : Math.max(0, Math.min(M.h - MH, treeCam.y));
+    };
+    clampCam();
+    const zs = Math.min((W - 8) / M.w, (MH - 8) / M.h), zox = (W - M.w * zs) / 2, zoy = MY + (MH - M.h * zs) / 2;
     bubble = null;
     touched();
     const inventory = () => Object.keys(st.inv).filter((id) => st.inv[id] > 0 && DB[id] && !DB[id].work).sort((a, b) => DB[a].order - DB[b].order);
@@ -1081,11 +1115,6 @@
       snd(first ? 'win' : 'chime');
       fixSlots();
       save();
-    };
-    const recipes = () => {
-      const status = (r) => (st.found[r.r] ? 0 : (st.hints[r.r] || 0) > 0 ? 1 : 2);
-      return RECIPES.filter((r) => cat === 'all' || DB[r.r].cat === cat)
-        .slice().sort((x, y) => status(x) - status(y) || DB[x.r].order - DB[y.r].order);
     };
     const pickRecipe = (r) => {
       const h = st.found[r.r] ? 3 : (st.hints[r.r] || 0);
@@ -1121,28 +1150,35 @@
           const row = Math.floor(cursor / COLS);
           if (row < scroll) scroll = row; if (row >= scroll + ROWS) scroll = row - ROWS + 1;
         } else {
-          const n = recipes().length;
-          if (k === 'left' || k === 'right') { const i = CATS.findIndex((c) => c[0] === cat); cat = CATS[(i + (k === 'left' ? CATS.length - 1 : 1)) % CATS.length][0]; tscroll = 0; snd('tap'); }
-          else if (k === 'up') tscroll = Math.max(0, tscroll - 1);
-          else if (k === 'down') tscroll = Math.max(0, Math.min(n - LROWS, tscroll + 1));
+          const P = 24;
+          if (k === 'left') treeCam.x -= P; else if (k === 'right') treeCam.x += P;
+          else if (k === 'up') treeCam.y -= P; else if (k === 'down') treeCam.y += P;
+          else if (k === 'a') { zoomOut = !zoomOut; snd('tap'); }
+          else if (k === 'start' && sel && RBY[sel]) pickRecipe(RBY[sel]);
+          clampCam();
         }
       },
-      down(x, y) { dragY = y; },
+      down(x, y) { dragY = y; last = [x, y]; },
       move(x, y) {
+        if (tab === 'arbol') {
+          if (!last || !ptr.down || zoomOut) return;
+          treeCam.x -= x - last[0]; treeCam.y -= y - last[1];
+          last = [x, y];
+          clampCam();
+          return;
+        }
         if (dragY === null || !ptr.down) return;
-        const step = tab === 'taller' ? CS : RH;
+        const step = CS;
         const d = Math.trunc((dragY - y) / step);
         if (!d) return;
         dragY -= d * step;
         if (tab === 'taller' && y >= GY) {
           const rows = Math.ceil(inventory().length / COLS);
           scroll = Math.max(0, Math.min(Math.max(0, rows - ROWS), scroll + d));
-        } else if (tab === 'arbol' && y >= LY) {
-          tscroll = Math.max(0, Math.min(Math.max(0, recipes().length - LROWS), tscroll + d));
         }
       },
       up(x, y, tap) {
-        dragY = null;
+        dragY = null; last = null;
         if (!tap) return;
         if (popup) { if (popup.t > 0.3) { popup = null; snd('tap'); } return; }
         if (y < 20) {
@@ -1159,15 +1195,18 @@
             const inv = inventory();
             if (inv[i]) { cursor = i; put(inv[i]); }
           }
+        } else if (y >= IY) {
+          if (x >= W - 42) { zoomOut = !zoomOut; snd('tap'); }
+          else if (sel && RBY[sel] && x >= W - 84) pickRecipe(RBY[sel]);
+        } else if (zoomOut) {
+          treeCam.x = (x - zox) / zs - W / 2; treeCam.y = (y - zoy) / zs - MH / 2;
+          clampCam(); zoomOut = false; snd('tap');
         } else {
-          if (y >= 21 && y < 36) {
-            const i = Math.floor(x / (W / CATS.length));
-            if (CATS[i]) { cat = CATS[i][0]; tscroll = 0; snd('tap'); }
-            return;
-          }
-          const r = Math.floor((y - LY) / RH);
-          const list = recipes();
-          if (r >= 0 && r < LROWS && list[tscroll + r]) pickRecipe(list[tscroll + r]);
+          const mx = x + treeCam.x, my = y - MY + treeCam.y;
+          let best = null, bd = 10 * 10;
+          M.ids.forEach((id) => { const p = M.pos[id], d = (p.x - mx) ** 2 + (p.y - my) ** 2; if (d < bd) { bd = d; best = id; } });
+          sel = best === sel ? null : best;
+          snd('tap');
         }
       },
       draw() {
@@ -1224,6 +1263,14 @@
       win(0, 64, W, H - 64);
       const inv = inventory();
       if (!inv.length) { textW('No tienes ingredientes.', W / 2, 92, GREY, 'center'); textW('Mímale con todo alto.', W / 2, 104, GREY, 'center'); return; }
+      // ayuda: con un ingrediente puesto, brillan los que se funden con él (solo recetas hechas o con pista entera)
+      const pick = slots[0] && !slots[1] ? slots[0] : null;
+      const glow = (id) => {
+        if (!pick || avail(id) <= 0) return false;
+        const r = RKEY[rkey(pick, id)];
+        return !!r && recipeKnown(r) && !(DB[r].work && st.found[r]);
+      };
+      const blink = Math.floor(tick * 3) % 2 ? GOLD : '#fff6a8';
       for (let rr = 0; rr < ROWS; rr++) {
         for (let c = 0; c < COLS; c++) {
           const i = (rr + scroll) * COLS + c;
@@ -1231,6 +1278,7 @@
           if (!id) continue;
           const x = GX + c * CS, y = GY + rr * CS;
           if (i === cursor) rect(x, y, CS - 1, CS - 1, 'rgba(255,255,255,0.18)');
+          if (glow(id)) { rect(x, y, CS - 1, 1, blink); rect(x, y + CS - 2, CS - 1, 1, blink); rect(x, y, 1, CS - 1, blink); rect(x + CS - 2, y, 1, CS - 1, blink); }
           itemIcon(id, x + 1, y + 1);
           const n = avail(id);
           textW(String(n), x + CS - 1, y + 12, n > 0 ? WHITE : GREY, 'right');
@@ -1245,40 +1293,195 @@
       const cur = inv[Math.min(cursor, inv.length - 1)];
       if (cur) textW(fitText(DB[cur].name + ' · tienes ' + st.inv[cur], 228), 8, 150, '#d8d8f0');
     }
+    // estado de una pieza en el árbol: 3 hecha (o básico), 2-1 pista, 0 desconocida
+    const lvl = (id) => (st.found[id] || DB[id].cat === 'base' ? 3 : Math.min(3, st.hints[id] || 0));
+    const recipeKnown = (id) => RBY[id] && lvl(id) >= 3;
     function drawTree() {
-      win(0, 20, W, 17);
-      const cw = W / CATS.length;
-      CATS.forEach(([c, ic], i) => {
-        const x = Math.round(i * cw);
-        if (c === cat) rect(x + 2, 22, cw - 4, 13, 'rgba(255,255,255,0.22)');
-        icon(ic, x + (cw - 12) / 2, 23);
-      });
-      win(0, 36, W, H - 36);
-      const list = recipes();
-      const done = list.filter((r) => st.found[r.r]).length;
-      for (let i = 0; i < LROWS; i++) {
-        const rc = list[tscroll + i];
-        if (!rc) break;
-        const y = LY + i * RH;
-        const h = st.found[rc.r] ? 3 : (st.hints[rc.r] || 0);
-        const known = st.found[rc.r];
-        if (h >= 1) itemIcon(rc.r, 8, y + 3);
-        else { rect(8, y + 3, 12, 12, '#20203a'); textW('?', 14, y + 5, GREY, 'center'); }
-        const name = h >= 1 ? DB[rc.r].name : '???';
-        const a = h >= 2 ? DB[rc.a].name : '???', b = h >= 3 ? DB[rc.b].name : '???';
-        textW(fitText(name, 160), 26, y + 1, known ? WHITE : h ? '#b8d8ff' : GREY);
-        if (known && !DB[rc.r].work && (st.inv[rc.r] || 0) > 0) textW('x' + st.inv[rc.r], W - 8, y + 1, GOLD, 'right');
-        textW(fitText(a + ' + ' + b, 206), 26, y + 10, known ? '#a8a8c8' : '#70708a');
-      }
-      if (list.length > LROWS) {
-        const h = Math.max(6, Math.round(LROWS / list.length * 114));
-        rect(W - 4, LY, 2, 114, '#20203a');
-        rect(W - 4, LY + Math.round(tscroll / Math.max(1, list.length - LROWS) * (114 - h)), 2, h, GREY);
-      }
-      if (!list.length) textW('Nada aquí todavía', W / 2, 90, GREY, 'center');
-      // nombre de la categoría y progreso, en la esquina
-      textW(CAT_NAME[cat] + ' ' + done + '/' + list.length, W - 8, 151, '#8888a8', 'right');
+      win(0, MY, W, MH);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(3, MY + 3, W - 6, MH - 6); ctx.clip();
+      if (zoomOut) drawOverview(); else drawMap();
+      ctx.restore();
+      drawInfo();
     }
+    function line(x1, y1, x2, y2, color) {
+      ctx.strokeStyle = color; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    // copa, tronco y raíces de fondo (s: escala; ox/oy: desplazamiento en pantalla)
+    function treeBack(ox, oy, s) {
+      const cx = ox + M.w / 2 * s, P = M.parts;
+      ctx.fillStyle = 'rgba(120,78,44,0.45)';
+      if (P.tronco) ctx.fillRect(cx - (P.tronco.half + 12) * s, oy + (P.tronco.y0 - 16) * s, (P.tronco.half + 12) * 2 * s, (P.tronco.y1 - P.tronco.y0 + 32) * s);
+      if (P.raiz) {
+        ctx.beginPath(); ctx.ellipse(cx, oy + (P.raiz.y0 + P.raiz.y1) / 2 * s, (P.raiz.half + 16) * s, ((P.raiz.y1 - P.raiz.y0) / 2 + 14) * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(70,110,60,0.35)';
+        ctx.fillRect(ox, oy + (P.raiz.y0 - 10) * s, M.w * s, 2 * s);
+      }
+      if (P.copa) {
+        ctx.fillStyle = 'rgba(70,150,80,0.4)';
+        ctx.beginPath(); ctx.ellipse(cx, oy + (P.copa.y0 + P.copa.y1) / 2 * s, (P.copa.half + 18) * s, ((P.copa.y1 - P.copa.y0) / 2 + 18) * s, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    function drawMap() {
+      const ox = -treeCam.x, oy = MY - treeCam.y;
+      treeBack(ox, oy, 1);
+      const vis = (p) => p.x + ox > -20 && p.x + ox < W + 20 && p.y + oy > MY - 20 && p.y + oy < MY + MH + 20;
+      // nombres de los pisos
+      M.rows.forEach((r) => { if (r.label && r.y + oy - 16 > MY && r.y + oy - 16 < MY + MH) textW(r.label, 6, r.y + oy - 16, 'rgba(184,184,210,0.6)'); });
+      // ramas: solo las recetas que conoces
+      const hot = [];
+      RECIPES.forEach((rc) => {
+        if (!recipeKnown(rc.r)) return;
+        const p = M.pos[rc.r];
+        [rc.a, rc.b].forEach((c) => {
+          const q = M.pos[c];
+          if (!vis(p) && !vis(q)) return;
+          const on = sel && (sel === rc.r || sel === c);
+          if (on) { hot.push([q, p]); return; }
+          line(q.x + ox + 0.5, q.y + oy - 7, p.x + ox + 0.5, p.y + oy + 7, st.found[rc.r] ? 'rgba(245,215,110,0.45)' : 'rgba(184,216,255,0.4)');
+        });
+      });
+      hot.forEach(([q, p]) => line(q.x + ox + 0.5, q.y + oy - 7, p.x + ox + 0.5, p.y + oy + 7, WHITE));
+      // piezas
+      M.ids.forEach((id) => {
+        const p = M.pos[id];
+        if (!vis(p)) return;
+        const x = Math.round(p.x + ox) - 6, y = Math.round(p.y + oy) - 6, h = lvl(id);
+        if (id === sel) { rect(x - 2, y - 2, 16, 16, WHITE); rect(x - 1, y - 1, 14, 14, '#14141e'); }
+        else if (DB[id].work && st.found[id]) { rect(x - 2, y - 2, 16, 16, GOLD); rect(x - 1, y - 1, 14, 14, '#14141e'); }
+        if (h >= 1) {
+          if (!st.found[id] && DB[id].cat !== 'base') ctx.globalAlpha = 0.45;   // con pista pero sin hacer: apagado
+          itemIcon(id, x, y);
+          ctx.globalAlpha = 1;
+        } else { rect(x, y, 12, 12, '#20203a'); textW('?', x + 6, y + 2, GREY, 'center'); }
+      });
+    }
+    function drawOverview() {
+      const P = (p) => [zox + p.x * zs, zoy + p.y * zs];
+      treeBack(zox, zoy, zs);
+      RECIPES.forEach((rc) => {
+        if (!recipeKnown(rc.r)) return;
+        const [px, py] = P(M.pos[rc.r]);
+        [rc.a, rc.b].forEach((c) => { const [qx, qy] = P(M.pos[c]); line(qx, qy, px, py, st.found[rc.r] ? 'rgba(245,215,110,0.35)' : 'rgba(184,216,255,0.3)'); });
+      });
+      M.ids.forEach((id) => {
+        const [x, y] = P(M.pos[id]), h = lvl(id);
+        const c = DB[id].cat === 'base' ? '#7ac07a' : st.found[id] ? (DB[id].work ? GOLD : WHITE) : h ? '#6a8ac8' : '#34344e';
+        rect(Math.round(x) - 1, Math.round(y) - 1, 3, 3, c);
+      });
+      // dónde está la vista normal
+      const vx = zox + treeCam.x * zs, vy = zoy + treeCam.y * zs, vw = W * zs, vh = MH * zs;
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(vx) + 0.5, Math.round(vy) + 0.5, Math.round(vw), Math.round(vh));
+    }
+    function drawInfo() {
+      win(0, IY, W, H - IY);
+      win(W - 42, IY + 3, 38, 18);
+      textW(zoomOut ? 'Cerca' : 'Mapa', W - 23, IY + 9, WHITE, 'center');
+      if (!sel) {
+        textW(zoomOut ? 'Toca para acercarte' : 'Arrastra · toca una pieza', 8, IY + 4, GREY);
+        textW('Obras ' + M.works.filter((id) => st.found[id]).length + '/' + M.works.length + ' · Recetas ' + foundCount() + '/' + RECIPES.length, 8, IY + 14, '#8888a8');
+        return;
+      }
+      const h = lvl(sel), rc = RBY[sel], it = DB[sel];
+      const name = h >= 1 ? it.name : '???';
+      let sub;
+      if (it.cat === 'base') sub = 'Básico · tienes ' + (st.inv[sel] || 0);
+      else {
+        const a = h >= 2 ? DB[rc.a].name : '???', b = h >= 3 ? DB[rc.b].name : '???';
+        sub = a + ' + ' + b;
+      }
+      const room = recipeKnown(sel) ? 120 : 186;
+      textW(fitText(name + (!it.work && it.cat !== 'base' && st.inv[sel] > 0 ? ' x' + st.inv[sel] : ''), room), 8, IY + 4, st.found[sel] ? WHITE : h ? '#b8d8ff' : GREY);
+      textW(fitText(sub, room), 8, IY + 14, '#a8a8c8');
+      if (recipeKnown(sel) && it.cat !== 'base') {
+        win(W - 84, IY + 3, 40, 18);
+        textW('Hacer', W - 64, IY + 9, GOLD, 'center');
+      }
+    }
+  }
+
+  // Mapa del árbol de fusión con forma de árbol: copa (obras y comida) arriba, tronco (intermedios,
+  // de más a menos elaborados) y raíces (básicos) abajo. Cada piso se ordena para que se crucen
+  // pocas ramas y se reparte en filas. Se calcula una vez.
+  function buildMap() {
+    if (MAP) return MAP;
+    prepFusion();
+    const SPX = 18, SPY = 22, TRUNK = 10, CANOPY = 24;
+    const ids = Object.keys(DB);
+    const depth = {};
+    const D = (id) => {
+      if (depth[id] != null) return depth[id];
+      depth[id] = 0;
+      const rc = RBY[id];
+      return (depth[id] = rc ? Math.max(D(rc.a), D(rc.b)) + 1 : 0);
+    };
+    ids.forEach(D);
+    const crown = (id) => DB[id].work || DB[id].cat === 'food';
+    const top = Math.max(...ids.filter((id) => !crown(id)).map((id) => depth[id])) + 1;
+    const groups = [];
+    for (let r = 0; r <= top; r++) groups.push([]);
+    ids.slice().sort((a, b) => DB[a].order - DB[b].order).forEach((id) => groups[crown(id) ? top : depth[id]].push(id));
+    // orden dentro de cada piso (baricentro, unas cuantas pasadas arriba y abajo)
+    const parents = {};
+    RECIPES.forEach((rc) => [rc.a, rc.b].forEach((c) => (parents[c] = parents[c] || []).push(rc.r)));
+    const pos = {};
+    const place = (g) => g.forEach((id, i) => { pos[id] = g.length > 1 ? i / (g.length - 1) : 0.5; });
+    groups.forEach(place);
+    const mean = (arr) => (arr && arr.length ? arr.reduce((t, c) => t + pos[c], 0) / arr.length : null);
+    const sortG = (r, key) => {
+      const k = {};
+      groups[r].forEach((id) => { const v = key(id); k[id] = v == null ? pos[id] : v; });
+      groups[r].sort((a, b) => k[a] - k[b] || DB[a].order - DB[b].order);
+      place(groups[r]);
+    };
+    for (let it = 0; it < 10; it++) {
+      for (let r = 1; r <= top; r++) sortG(r, (id) => (RBY[id] ? mean([RBY[id].a, RBY[id].b]) : null));
+      for (let r = top - 1; r >= 0; r--) sortG(r, (id) => mean(parents[id]));
+    }
+    // filas: la copa (obras y los intermedios más elaborados) es una elipse; el tronco, estrecho;
+    // las raíces (básicos), algo más anchas. Cada piso ocupa sus propias filas, intercalado.
+    const lines = [];
+    const fill = (g, caps, part) => {
+      const tot = caps.reduce((t, v) => t + v, 0), want = caps.map((v) => v / tot * g.length), sub = caps.map(() => []);
+      g.forEach((id) => {
+        let best = 0, bs = -1e9;
+        sub.forEach((row, i) => { const sc = (want[i] - row.length) / want[i]; if (sc > bs) { bs = sc; best = i; } });
+        sub[best].push(id);
+      });
+      sub.forEach((row, i) => lines.push({ ids: row, part, first: i === 0 }));
+    };
+    const canopy = [top]; for (let r = top - 1; r >= 1 && r >= top - 4; r--) canopy.push(r);
+    const cn = canopy.reduce((t, r) => t + groups[r].length, 0);
+    let R = 4, prof;
+    const ell = (n) => Array.from({ length: n }, (_, i) => Math.max(5, Math.round(CANOPY * Math.sqrt(1 - Math.pow((i + 0.5) / n * 2 - 1, 2)))));
+    for (;; R++) {
+      prof = ell(R);
+      // ¿caben los pisos de la copa, cada uno en sus filas enteras?
+      let i = 0, ok = true;
+      for (const r of canopy) { let c = 0; while (c < groups[r].length && i < R) c += prof[i++]; if (c < groups[r].length) ok = false; }
+      if (ok && prof.reduce((t, v) => t + v, 0) >= cn) break;
+    }
+    let i = 0;
+    canopy.forEach((r) => {
+      const caps = []; let c = 0;
+      while (c < groups[r].length) { caps.push(prof[i]); c += prof[i++]; }
+      fill(groups[r], caps, 'copa');
+    });
+    for (let r = canopy[canopy.length - 1] - 1; r >= 1; r--) fill(groups[r], Array(Math.ceil(groups[r].length / TRUNK)).fill(1), 'tronco');
+    fill(groups[0], Array(Math.ceil(groups[0].length / 17)).fill(1), 'raiz');
+    const maxLen = Math.max(...lines.map((l) => l.ids.length));
+    const w = maxLen * SPX + 48, h = lines.length * SPY + 30;
+    const out = { pos: {}, ids, w, h, rows: [], works: ids.filter((id) => DB[id].work), parts: {} };
+    lines.forEach((l, i) => {
+      const y = 26 + i * SPY;
+      out.rows.push({ y, label: i === 0 ? 'Obras' : l.first && l.part === 'raiz' ? 'Básicos' : '' });
+      l.ids.forEach((id, j) => { out.pos[id] = { x: Math.round(w / 2 + (j - (l.ids.length - 1) / 2) * SPX), y }; });
+      const P = out.parts[l.part] = out.parts[l.part] || { y0: y, y1: y, half: 0 };
+      P.y1 = y; P.half = Math.max(P.half, (l.ids.length - 1) / 2 * SPX);
+    });
+    return (MAP = out);
   }
 
   // ---------- Guardar partida: código de texto para copiar y pegar ----------
